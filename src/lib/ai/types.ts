@@ -21,6 +21,7 @@ export interface TriageEngineResult {
   category: IncidentCategory;
   severity: Severity;
   landmarkExtracted: string;
+  detectedCity: string | null;
   summary: string;
   safetyAdvice: string;
   confidence: number;

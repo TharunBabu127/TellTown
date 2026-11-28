@@ -393,7 +393,7 @@ export function AdminDashboard({
 
                       <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
                         <span className="rounded bg-canvas border border-border-civic px-2 py-0.5 font-semibold text-ink-primary">
-                          {DEPARTMENT_LABELS[item.department]}
+                          {item.authorityName ?? DEPARTMENT_LABELS[item.department]}
                         </span>
                         <span className="rounded bg-canvas border border-border-civic px-2 py-0.5 font-medium text-ink-secondary">
                           {item.detectedLanguage}
@@ -486,9 +486,10 @@ export function AdminDashboard({
 
                     <div className="flex items-center justify-between rounded-lg border border-border-civic bg-canvas px-3 py-2">
                       <div>
-                        <span className="text-ink-secondary">Department: </span>
+                        <span className="text-ink-secondary">Authority: </span>
                         <strong className="text-ink-primary">
-                          {DEPARTMENT_LABELS[selectedIncident.department]}
+                          {selectedIncident.authorityName ??
+                            DEPARTMENT_LABELS[selectedIncident.department]}
                         </strong>
                       </div>
                       <a

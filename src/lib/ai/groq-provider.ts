@@ -10,6 +10,7 @@ const GroqTriageJsonSchema = z.object({
   category: IncidentCategorySchema,
   severity: SeveritySchema,
   landmarkExtracted: z.string().min(1).max(200),
+  detectedCity: z.string().max(80).nullable().optional(),
   transcriptEnglish: z.string().max(2000).nullable().optional(),
   summary: z.string().min(2).max(400),
   safetyAdvice: z.string().min(2).max(500),
@@ -96,16 +97,17 @@ export async function triageWithGroq(
     return null;
   }
 
-  const systemPrompt = `You are TellTown, an Indian multilingual civic safety triage assistant.
-Analyze citizen hazard reports in English, Tamil, Tanglish, Hindi, Hinglish, Telugu, Marathi, or mixed code-switched speech.
+  const systemPrompt = `You are TellTown, an Indian multilingual civic safety & municipal triage assistant.
+Analyze citizen hazard & essential municipal complaints in English, Tamil, Tanglish, Hindi, Hinglish, Telugu, Marathi, or mixed code-switched speech.
 Return ONLY valid JSON matching this schema:
 {
   "detectedLanguage": string (e.g. "Tanglish (ta-en)", "Hinglish (hi-en)", "Tamil", "Hindi", "Indian English"),
-  "category": "FALLEN_WIRE" | "EXPOSED_CABLE" | "DAMAGED_POLE" | "BROKEN_RAILWAY_TRACK" | "ROAD_HAZARD" | "WATER_LEAK" | "OTHER",
+  "category": "FALLEN_WIRE" | "EXPOSED_CABLE" | "DAMAGED_POLE" | "BROKEN_RAILWAY_TRACK" | "WATER_LEAK" | "WATER_LOGGING" | "SEWAGE_OVERFLOW" | "ROAD_HAZARD" | "STREETLIGHT_OUTAGE" | "GARBAGE_HAZARD" | "OTHER",
   "severity": "CRITICAL" | "HIGH" | "MEDIUM",
   "landmarkExtracted": string (concise landmark; use "Unspecified nearby landmark" if absent),
+  "detectedCity": string | null (Indian city/town mentioned or inferred from locality, else null),
   "transcriptEnglish": string | null (If translateToEnglish is true, provide a formal English translation for authorities; if translateToEnglish is false, MUST be null),
-  "summary": string (1 crisp sentence for emergency dispatchers),
+  "summary": string (1 crisp sentence for emergency/municipal dispatchers),
   "safetyAdvice": string (immediate actionable safety advice localized to the citizen's language + English clarity),
   "confidence": number (0.0 to 1.0; below 0.60 if audio seems unintelligible/noisy),
   "needsClarification": boolean (true ONLY on first turn if location/landmark is missing OR a damaged pole report lacks sparking status),
@@ -174,6 +176,7 @@ Return ONLY valid JSON matching this schema:
         data.landmarkExtracted !== "Unspecified nearby landmark"
           ? data.landmarkExtracted
           : input.landmarkHint?.trim() || data.landmarkExtracted,
+      detectedCity: data.detectedCity?.trim() || input.cityHint?.trim() || null,
       summary: data.summary,
       safetyAdvice: data.safetyAdvice,
       confidence: data.confidence,

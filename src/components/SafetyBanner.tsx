@@ -7,6 +7,7 @@ interface SafetyBannerProps {
   severity: Severity;
   safetyAdvice: string;
   department: Department;
+  authorityName?: string;
   helpline: string;
   emergencyHelpline: string | null;
 }
@@ -15,6 +16,7 @@ export function SafetyBanner({
   severity,
   safetyAdvice,
   department,
+  authorityName,
   helpline,
   emergencyHelpline,
 }: SafetyBannerProps) {
@@ -80,7 +82,7 @@ export function SafetyBanner({
         >
           <div className="min-w-0">
             <div className="text-[11px] font-semibold text-ink-secondary truncate">
-              {DEPARTMENT_LABELS[department]}
+              {authorityName || DEPARTMENT_LABELS[department]}
             </div>
             <div className="font-mono text-sm font-bold text-dispatch-blue">
               Call {helpline}

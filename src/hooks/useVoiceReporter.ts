@@ -192,6 +192,23 @@ export function useVoiceReporter() {
       setEditableLandmark(data.landmarkExtracted);
       setEditableEnglishText(data.transcriptEnglish ?? "");
 
+      if (data.resolvedCity) {
+        setGps((prev) => {
+          const matchedPreset = CITY_PRESETS.find(
+            (c) => c.name.toLowerCase() === data.resolvedCity.toLowerCase()
+          );
+          if (!prev.gpsCaptured && matchedPreset) {
+            return {
+              lat: matchedPreset.lat,
+              lng: matchedPreset.lng,
+              city: matchedPreset.name,
+              gpsCaptured: false,
+            };
+          }
+          return { ...prev, city: data.resolvedCity };
+        });
+      }
+
       if (data.isTooNoisy || data.confidence < 0.6) {
         setErrorMessage(
           "It's too noisy to hear clearly. Please move away from traffic and try again, or tap a hazard icon below."
@@ -524,7 +541,13 @@ export function useVoiceReporter() {
       try {
         const cleanLandmark =
           editableLandmark.trim() || analysis.landmarkExtracted;
-        const routing = getRoutingForCategory(editableCategory, editableSeverity);
+        const routing = getRoutingForCategory(
+          editableCategory,
+          editableSeverity,
+          gps.city,
+          gps.lat,
+          gps.lng
+        );
         const payload = {
           category: editableCategory,
           severity: editableSeverity,
@@ -578,7 +601,7 @@ export function useVoiceReporter() {
         setSubmittedIncident(data.incident);
         setStep("SUBMITTED");
         speakText(
-          `Submitted to ${routing.departmentLabel} as ${editableSeverity}. Your tracking ID is ${data.incident.trackingCode}.`
+          `Submitted to ${routing.authorityName} as ${editableSeverity}. Your tracking ID is ${data.incident.trackingCode}.`
         );
       } catch (err) {
         setErrorMessage(

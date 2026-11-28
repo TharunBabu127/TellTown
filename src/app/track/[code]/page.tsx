@@ -138,7 +138,8 @@ export default function TrackCodePage() {
                 <div className="text-xs text-ink-secondary">
                   Assigned:{" "}
                   <strong className="text-ink-primary">
-                    {DEPARTMENT_LABELS[incident.department]}
+                    {incident.authorityName ??
+                      DEPARTMENT_LABELS[incident.department]}
                   </strong>
                 </div>
               </div>
@@ -160,6 +161,7 @@ export default function TrackCodePage() {
               severity={incident.severity}
               safetyAdvice={incident.safetyAdvice}
               department={incident.department}
+              authorityName={incident.authorityName}
               helpline={incident.helpline}
               emergencyHelpline={incident.emergencyHelpline}
             />

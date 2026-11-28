@@ -102,6 +102,7 @@ export async function listIncidents(
             item.trackingCode,
             item.location.landmark,
             item.location.city,
+            item.authorityName ?? "",
             item.summary,
             item.transcriptOriginal,
             item.transcriptEnglish ?? "",
@@ -192,7 +193,13 @@ export async function createIncident(
   return withLock(async () => {
     const all = await readOrSeedUnlocked();
     const nowIso = new Date().toISOString();
-    const routing = getRoutingForCategory(input.category, input.severity);
+    const routing = getRoutingForCategory(
+      input.category,
+      input.severity,
+      input.location.city,
+      input.location.lat,
+      input.location.lng
+    );
     const trackingCode = generateUniqueTrackingCode(all);
 
     const newIncident: Incident = {
@@ -201,12 +208,16 @@ export async function createIncident(
       category: input.category,
       severity: input.severity,
       department: routing.department,
+      authorityName: routing.authorityName,
       helpline: routing.helpline,
       emergencyHelpline: routing.emergencyHelpline,
       status: "REPORTED",
       createdAt: nowIso,
       updatedAt: nowIso,
-      location: input.location,
+      location: {
+        ...input.location,
+        city: routing.resolvedCity,
+      },
       transcriptOriginal: input.transcriptOriginal,
       transcriptEnglish: input.translatedToEnglish
         ? (input.transcriptEnglish ?? input.transcriptOriginal)
@@ -222,7 +233,7 @@ export async function createIncident(
       auditLog: [
         {
           status: "REPORTED",
-          note: `Citizen report filed (${input.translatedToEnglish ? "with English translation" : "Original language only"}) and routed to ${routing.departmentLabel}.`,
+          note: `Citizen report filed (${input.translatedToEnglish ? "with English translation" : "Original language only"}) and routed to ${routing.authorityName}.`,
           actor: "TellTown Voice Triage",
           timestamp: nowIso,
         },

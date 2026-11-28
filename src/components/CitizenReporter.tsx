@@ -7,7 +7,9 @@ import {
   Camera,
   Check,
   CheckCircle2,
+  Construction,
   Copy,
+  Droplets,
   Globe,
   Keyboard,
   Loader2,
@@ -20,6 +22,7 @@ import {
   TrainFront,
   UtilityPole,
   Volume2,
+  Waves,
   X,
   Zap,
 } from "lucide-react";
@@ -98,9 +101,13 @@ export function CitizenReporter({ initialMode }: CitizenReporterProps) {
       DAMAGED_POLE: `Damaged utility pole leaning dangerously near ${preset.defaultLandmark}`,
       BROKEN_RAILWAY_TRACK: `Broken railway track fracture sighted near ${preset.defaultLandmark}`,
       EXPOSED_CABLE: `Exposed hanging electrical cable near ${preset.defaultLandmark}`,
+      WATER_LEAK: `Broken water supply pipe leaking heavily near ${preset.defaultLandmark}`,
+      WATER_LOGGING: `Heavy water stacking and road waterlogging near ${preset.defaultLandmark}`,
+      SEWAGE_OVERFLOW: `Overflowing sewage drain and open manhole near ${preset.defaultLandmark}`,
       ROAD_HAZARD: `Dangerous road sinkhole hazard near ${preset.defaultLandmark}`,
-      WATER_LEAK: `Burst main water pipeline near ${preset.defaultLandmark}`,
-      OTHER: `Public safety hazard reported near ${preset.defaultLandmark}`,
+      STREETLIGHT_OUTAGE: `Streetlights out leaving road dark near ${preset.defaultLandmark}`,
+      GARBAGE_HAZARD: `Uncollected waste pile blocking roadway near ${preset.defaultLandmark}`,
+      OTHER: `Public municipal hazard reported near ${preset.defaultLandmark}`,
     };
     void runAnalysisRequest({
       transcript: seedPhrases[category],
@@ -111,7 +118,12 @@ export function CitizenReporter({ initialMode }: CitizenReporterProps) {
   };
 
   const handleDemoScenario = (
-    scenario: "tanglish" | "hinglish-rail" | "incomplete-pole" | "noisy"
+    scenario:
+      | "tanglish"
+      | "hinglish-rail"
+      | "incomplete-pole"
+      | "noisy"
+      | "municipal-water"
   ) => {
     if (scenario === "tanglish") {
       setGps({
@@ -158,6 +170,21 @@ export function CitizenReporter({ initialMode }: CitizenReporterProps) {
       return;
     }
 
+    if (scenario === "municipal-water") {
+      setGps({
+        lat: 12.9815,
+        lng: 80.218,
+        city: "Chennai",
+        gpsCaptured: true,
+      });
+      void runAnalysisRequest({
+        transcript:
+          "Anna, Velachery Bypass munnadi romba thanni thengi irukku, water pipe udanjirukku!",
+        cityHint: "Chennai",
+      });
+      return;
+    }
+
     void runAnalysisRequest({
       transcript: "hiss traffic horn unintelligible",
       simulateNoise: true,
@@ -194,7 +221,13 @@ export function CitizenReporter({ initialMode }: CitizenReporterProps) {
     }
   };
 
-  const activeRouting = getRoutingForCategory(editableCategory, editableSeverity);
+  const activeRouting = getRoutingForCategory(
+    editableCategory,
+    editableSeverity,
+    gps.city,
+    gps.lat,
+    gps.lng
+  );
 
   return (
     <div className="min-h-screen bg-canvas flex flex-col">
@@ -214,8 +247,38 @@ export function CitizenReporter({ initialMode }: CitizenReporterProps) {
               {/* Primary 1-line Voice Prompt */}
               <div className="text-center">
                 <div className="inline-flex items-center gap-1.5 rounded-full border border-border-civic bg-surface px-3 py-1 text-[11px] font-semibold text-ink-secondary">
-                  <MapPin className="h-3 w-3 text-hazard-red" />
-                  <span>{gps.city}</span>
+                  <MapPin className="h-3 w-3 text-hazard-red shrink-0" />
+                  <select
+                    aria-label="Select city for local municipal routing"
+                    value={
+                      CITY_PRESETS.some((c) => c.name === gps.city)
+                        ? gps.city
+                        : "__custom__"
+                    }
+                    onChange={(e) => {
+                      const preset = CITY_PRESETS.find(
+                        (c) => c.name === e.target.value
+                      );
+                      if (preset) {
+                        setGps({
+                          lat: preset.lat,
+                          lng: preset.lng,
+                          city: preset.name,
+                          gpsCaptured: false,
+                        });
+                      }
+                    }}
+                    className="bg-transparent font-semibold text-ink-primary focus:outline-none cursor-pointer"
+                  >
+                    {CITY_PRESETS.map((c) => (
+                      <option key={c.name} value={c.name}>
+                        {c.name}
+                      </option>
+                    ))}
+                    {!CITY_PRESETS.some((c) => c.name === gps.city) && (
+                      <option value="__custom__">{gps.city}</option>
+                    )}
+                  </select>
                   <span className="text-border-civic">•</span>
                   <button
                     type="button"
@@ -375,6 +438,30 @@ export function CitizenReporter({ initialMode }: CitizenReporterProps) {
                     <TrainFront className="h-4 w-4 text-dispatch-blue" />
                     <span>Broken Track</span>
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => handleQuickHazard("WATER_LEAK")}
+                    className="flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-xl border border-border-civic bg-surface px-2 py-2.5 text-xs font-bold text-ink-primary civic-transition hover:border-dispatch-blue hover:bg-blue-50/40"
+                  >
+                    <Droplets className="h-4 w-4 text-dispatch-blue" />
+                    <span>Broken Pipe</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleQuickHazard("WATER_LOGGING")}
+                    className="flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-xl border border-border-civic bg-surface px-2 py-2.5 text-xs font-bold text-ink-primary civic-transition hover:border-civic-teal hover:bg-teal-50/40"
+                  >
+                    <Waves className="h-4 w-4 text-civic-teal" />
+                    <span>Water Stacking</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleQuickHazard("SEWAGE_OVERFLOW")}
+                    className="flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-xl border border-border-civic bg-surface px-2 py-2.5 text-xs font-bold text-ink-primary civic-transition hover:border-hazard-amber hover:bg-amber-50/40"
+                  >
+                    <Construction className="h-4 w-4 text-hazard-amber" />
+                    <span>Drain / Road</span>
+                  </button>
                 </div>
               </div>
 
@@ -448,6 +535,13 @@ export function CitizenReporter({ initialMode }: CitizenReporterProps) {
                   className="min-h-[44px] rounded-lg border border-amber-200 bg-amber-50/70 px-2.5 py-2 text-left text-xs font-semibold text-amber-900 civic-transition hover:border-hazard-amber"
                 >
                   4. Simulate Noisy Audio
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDemoScenario("municipal-water")}
+                  className="col-span-2 min-h-[44px] rounded-lg border border-teal-200 bg-teal-50/60 px-2.5 py-2 text-left text-xs font-semibold text-teal-950 civic-transition hover:border-civic-teal"
+                >
+                  5. Chennai Water Stacking + Broken Pipe (GCC Municipal)
                 </button>
               </div>
             </section>
@@ -647,6 +741,7 @@ export function CitizenReporter({ initialMode }: CitizenReporterProps) {
               severity={editableSeverity}
               safetyAdvice={analysis.safetyAdvice}
               department={activeRouting.department}
+              authorityName={activeRouting.authorityName}
               helpline={activeRouting.helpline}
               emergencyHelpline={activeRouting.emergencyHelpline}
             />
@@ -769,13 +864,16 @@ export function CitizenReporter({ initialMode }: CitizenReporterProps) {
                   </div>
                   <div>
                     <label className="block text-[11px] font-bold text-ink-secondary mb-1">
-                      City
+                      City / Municipality
                     </label>
-                    <select
+                    <input
+                      type="text"
+                      list="telltown-city-list"
                       value={gps.city}
                       onChange={(e) => {
+                        const val = e.target.value;
                         const preset = CITY_PRESETS.find(
-                          (c) => c.name === e.target.value
+                          (c) => c.name.toLowerCase() === val.trim().toLowerCase()
                         );
                         if (preset) {
                           setGps({
@@ -784,16 +882,21 @@ export function CitizenReporter({ initialMode }: CitizenReporterProps) {
                             city: preset.name,
                             gpsCaptured: false,
                           });
+                        } else {
+                          setGps((prev) => ({
+                            ...prev,
+                            city: val,
+                          }));
                         }
                       }}
-                      className="w-full min-h-[44px] rounded-lg border border-border-civic bg-surface px-2 text-xs font-semibold text-ink-primary"
-                    >
+                      placeholder="City or Town"
+                      className="w-full min-h-[44px] rounded-lg border border-border-civic bg-surface px-2.5 text-xs font-semibold text-ink-primary"
+                    />
+                    <datalist id="telltown-city-list">
                       {CITY_PRESETS.map((c) => (
-                        <option key={c.name} value={c.name}>
-                          {c.name}
-                        </option>
+                        <option key={c.name} value={c.name} />
                       ))}
-                    </select>
+                    </datalist>
                   </div>
                 </div>
 
@@ -878,7 +981,7 @@ export function CitizenReporter({ initialMode }: CitizenReporterProps) {
               <div className="rounded-lg border border-border-civic bg-canvas px-3 py-2 text-xs">
                 <span className="text-ink-secondary">Routing to: </span>
                 <strong className="text-ink-primary">
-                  {activeRouting.departmentLabel}
+                  {activeRouting.authorityName}
                 </strong>
                 <span className="ml-1.5 font-mono text-dispatch-blue">
                   ({activeRouting.helpline})
@@ -946,7 +1049,8 @@ export function CitizenReporter({ initialMode }: CitizenReporterProps) {
               <p className="mt-1 text-sm text-ink-secondary">
                 Submitted to{" "}
                 <strong className="text-ink-primary">
-                  {DEPARTMENT_LABELS[submittedIncident.department]}
+                  {submittedIncident.authorityName ??
+                    DEPARTMENT_LABELS[submittedIncident.department]}
                 </strong>{" "}
                 as{" "}
                 <strong className="text-hazard-red">

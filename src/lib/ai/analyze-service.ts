@@ -48,7 +48,13 @@ export async function analyzeVoiceReport(
     });
   }
 
-  const routing = getRoutingForCategory(result.category, result.severity);
+  const routing = getRoutingForCategory(
+    result.category,
+    result.severity,
+    result.detectedCity ?? input.cityHint,
+    input.lat,
+    input.lng
+  );
 
   return {
     mode: result.mode,
@@ -60,6 +66,8 @@ export async function analyzeVoiceReport(
     severity: result.severity,
     department: routing.department,
     departmentLabel: routing.departmentLabel,
+    authorityName: routing.authorityName,
+    resolvedCity: routing.resolvedCity,
     helpline: routing.helpline,
     emergencyHelpline: routing.emergencyHelpline,
     landmarkExtracted: result.landmarkExtracted,

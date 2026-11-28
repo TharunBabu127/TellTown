@@ -5,8 +5,12 @@ export const IncidentCategorySchema = z.enum([
   "EXPOSED_CABLE",
   "DAMAGED_POLE",
   "BROKEN_RAILWAY_TRACK",
-  "ROAD_HAZARD",
   "WATER_LEAK",
+  "WATER_LOGGING",
+  "SEWAGE_OVERFLOW",
+  "ROAD_HAZARD",
+  "STREETLIGHT_OUTAGE",
+  "GARBAGE_HAZARD",
   "OTHER",
 ]);
 export type IncidentCategory = z.infer<typeof IncidentCategorySchema>;
@@ -43,9 +47,13 @@ export const CATEGORY_LABELS: Record<IncidentCategory, string> = {
   EXPOSED_CABLE: "Exposed Cable",
   DAMAGED_POLE: "Damaged Utility Pole",
   BROKEN_RAILWAY_TRACK: "Broken Railway Track",
+  WATER_LEAK: "Broken Pipe / Water Leak",
+  WATER_LOGGING: "Water Stacking / Waterlogging",
+  SEWAGE_OVERFLOW: "Drainage / Sewage Overflow",
   ROAD_HAZARD: "Road Hazard / Sinkhole",
-  WATER_LEAK: "Burst Water Main",
-  OTHER: "Other Public Hazard",
+  STREETLIGHT_OUTAGE: "Streetlight Outage",
+  GARBAGE_HAZARD: "Waste / Sanitation Hazard",
+  OTHER: "Other Municipal Hazard",
 };
 
 export const DEPARTMENT_LABELS: Record<Department, string> = {
@@ -54,18 +62,185 @@ export const DEPARTMENT_LABELS: Record<Department, string> = {
   MUNICIPAL_CORP: "Municipal Corporation",
 };
 
+export interface CityPreset {
+  name: string;
+  aliases: string[];
+  lat: number;
+  lng: number;
+  defaultLandmark: string;
+  municipalCorp: string;
+  municipalHelpline: string;
+  electricityBoard: string;
+  railwayZone: string;
+}
+
+export const CITY_PRESETS: CityPreset[] = [
+  {
+    name: "Coimbatore",
+    aliases: ["coimbatore", "kovai", "gandhipuram", "rs puram", "peelamedu", "ukkadam"],
+    lat: 11.0168,
+    lng: 76.9558,
+    defaultLandmark: "Gandhipuram Cross Cut Road",
+    municipalCorp: "Coimbatore City Municipal Corporation (CCMC)",
+    municipalHelpline: "1800-425-7777",
+    electricityBoard: "TANGEDCO — Coimbatore Circle",
+    railwayZone: "Southern Railway — Salem Division",
+  },
+  {
+    name: "Chennai",
+    aliases: [
+      "chennai",
+      "madras",
+      "velachery",
+      "t nagar",
+      "adyar",
+      "anna nagar",
+      "perambur",
+      "tambaram",
+      "koyambedu",
+    ],
+    lat: 13.0827,
+    lng: 80.2707,
+    defaultLandmark: "Anna Salai Near LIC Signal",
+    municipalCorp: "Greater Chennai Corporation (GCC)",
+    municipalHelpline: "1913",
+    electricityBoard: "TANGEDCO — Chennai Metro",
+    railwayZone: "Southern Railway — Chennai Division",
+  },
+  {
+    name: "Bengaluru",
+    aliases: [
+      "bengaluru",
+      "bangalore",
+      "koramangala",
+      "indiranagar",
+      "whitefield",
+      "jayanagar",
+      "mg road",
+    ],
+    lat: 12.9716,
+    lng: 77.5946,
+    defaultLandmark: "MG Road Metro Junction",
+    municipalCorp: "Bruhat Bengaluru Mahanagara Palike (BBMP)",
+    municipalHelpline: "1533",
+    electricityBoard: "BESCOM — Bengaluru",
+    railwayZone: "South Western Railway — Bengaluru",
+  },
+  {
+    name: "New Delhi",
+    aliases: ["new delhi", "delhi", "connaught place", "karol bagh", "rohini", "dwarka"],
+    lat: 28.6139,
+    lng: 77.209,
+    defaultLandmark: "Connaught Place Outer Circle",
+    municipalCorp: "Municipal Corporation of Delhi (MCD / NDMC)",
+    municipalHelpline: "155305",
+    electricityBoard: "BSES / Tata Power Delhi (DISCOM)",
+    railwayZone: "Northern Railway — Delhi Division",
+  },
+  {
+    name: "Mumbai",
+    aliases: ["mumbai", "bombay", "bandra", "andheri", "dadar", "colaba", "borivali"],
+    lat: 19.076,
+    lng: 72.8777,
+    defaultLandmark: "Dadar TT Circle",
+    municipalCorp: "Brihanmumbai Municipal Corporation (BMC)",
+    municipalHelpline: "1916",
+    electricityBoard: "BEST / Adani Electricity Mumbai",
+    railwayZone: "Central / Western Railway — Mumbai",
+  },
+  {
+    name: "Hyderabad",
+    aliases: ["hyderabad", "secunderabad", "banjara hills", "madhapur", "kukatpally"],
+    lat: 17.385,
+    lng: 78.4867,
+    defaultLandmark: "Tank Bund Road Junction",
+    municipalCorp: "Greater Hyderabad Municipal Corp (GHMC)",
+    municipalHelpline: "040-21111111",
+    electricityBoard: "TGSPDCL — Hyderabad",
+    railwayZone: "South Central Railway — Secunderabad",
+  },
+  {
+    name: "Madurai",
+    aliases: ["madurai", "mattuthavani", "anna nagar madurai", "simmakkal"],
+    lat: 9.9252,
+    lng: 78.1198,
+    defaultLandmark: "Periyar Bus Stand Junction",
+    municipalCorp: "Madurai City Municipal Corporation",
+    municipalHelpline: "1800-425-7700",
+    electricityBoard: "TANGEDCO — Madurai Region",
+    railwayZone: "Southern Railway — Madurai Division",
+  },
+  {
+    name: "Pune",
+    aliases: ["pune", "shivajinagar", "kothrud", "hinjewadi", "hadapsar"],
+    lat: 18.5204,
+    lng: 73.8567,
+    defaultLandmark: "Shivajinagar Bus Depot",
+    municipalCorp: "Pune Municipal Corporation (PMC)",
+    municipalHelpline: "1800-103-0222",
+    electricityBoard: "MSEDCL — Pune Zone",
+    railwayZone: "Central Railway — Pune Division",
+  },
+];
+
+export function resolveCityPreset(
+  cityHint?: string,
+  lat?: number,
+  lng?: number
+): { preset: CityPreset | null; resolvedCity: string } {
+  const cleanHint = cityHint?.trim() ?? "";
+  if (cleanHint) {
+    const lower = cleanHint.toLowerCase();
+    for (const preset of CITY_PRESETS) {
+      if (
+        preset.name.toLowerCase() === lower ||
+        preset.aliases.some((alias) => lower.includes(alias))
+      ) {
+        return { preset, resolvedCity: preset.name };
+      }
+    }
+    return { preset: null, resolvedCity: cleanHint };
+  }
+
+  if (lat !== undefined && lng !== undefined) {
+    let best: CityPreset | null = null;
+    let bestDistSq = Infinity;
+    for (const preset of CITY_PRESETS) {
+      const dLat = preset.lat - lat;
+      const dLng = preset.lng - lng;
+      const distSq = dLat * dLat + dLng * dLng;
+      if (distSq < bestDistSq) {
+        bestDistSq = distSq;
+        best = preset;
+      }
+    }
+    // ~0.45 deg radius (~50 km)
+    if (best && bestDistSq <= 0.25) {
+      return { preset: best, resolvedCity: best.name };
+    }
+  }
+
+  return { preset: CITY_PRESETS[0], resolvedCity: CITY_PRESETS[0].name };
+}
+
 export interface DepartmentRouting {
   department: Department;
   departmentLabel: string;
+  authorityName: string;
   helpline: string;
   emergencyHelpline: string | null;
+  resolvedCity: string;
 }
 
 export function getRoutingForCategory(
   category: IncidentCategory,
-  severity: Severity
+  severity: Severity,
+  city?: string,
+  lat?: number,
+  lng?: number
 ): DepartmentRouting {
   const emergencyHelpline = severity === "CRITICAL" ? "112" : null;
+  const { preset, resolvedCity } = resolveCityPreset(city, lat, lng);
 
   switch (category) {
     case "FALLEN_WIRE":
@@ -74,24 +249,36 @@ export function getRoutingForCategory(
       return {
         department: "ELECTRICITY_BOARD",
         departmentLabel: DEPARTMENT_LABELS.ELECTRICITY_BOARD,
+        authorityName:
+          preset?.electricityBoard ?? `${resolvedCity} Electricity Board (DISCOM)`,
         helpline: "1912",
         emergencyHelpline,
+        resolvedCity,
       };
     case "BROKEN_RAILWAY_TRACK":
       return {
         department: "INDIAN_RAILWAYS",
         departmentLabel: DEPARTMENT_LABELS.INDIAN_RAILWAYS,
+        authorityName: preset?.railwayZone ?? "Indian Railways Emergency Control",
         helpline: "139",
         emergencyHelpline,
+        resolvedCity,
       };
-    case "ROAD_HAZARD":
     case "WATER_LEAK":
+    case "WATER_LOGGING":
+    case "SEWAGE_OVERFLOW":
+    case "ROAD_HAZARD":
+    case "STREETLIGHT_OUTAGE":
+    case "GARBAGE_HAZARD":
     case "OTHER":
       return {
         department: "MUNICIPAL_CORP",
         departmentLabel: DEPARTMENT_LABELS.MUNICIPAL_CORP,
-        helpline: "155304",
+        authorityName:
+          preset?.municipalCorp ?? `${resolvedCity} Municipal Corporation`,
+        helpline: preset?.municipalHelpline ?? "155304",
         emergencyHelpline,
+        resolvedCity,
       };
   }
 }
@@ -119,7 +306,8 @@ export const IncidentSchema = z.object({
   category: IncidentCategorySchema,
   severity: SeveritySchema,
   department: DepartmentSchema,
-  helpline: z.string().min(2).max(12),
+  authorityName: z.string().trim().min(2).max(140).optional(),
+  helpline: z.string().min(2).max(20),
   emergencyHelpline: z.string().min(2).max(12).nullable(),
   status: IncidentStatusSchema,
   createdAt: z.string().datetime(),
@@ -203,6 +391,8 @@ export interface VoiceAnalyzeResponse {
   severity: Severity;
   department: Department;
   departmentLabel: string;
+  authorityName: string;
+  resolvedCity: string;
   helpline: string;
   emergencyHelpline: string | null;
   landmarkExtracted: string;
@@ -214,35 +404,3 @@ export interface VoiceAnalyzeResponse {
   clarificationQuestion: string | null;
   audioFilename: string | null;
 }
-
-export const CITY_PRESETS: Array<{
-  name: string;
-  lat: number;
-  lng: number;
-  defaultLandmark: string;
-}> = [
-  {
-    name: "Coimbatore",
-    lat: 11.0168,
-    lng: 76.9558,
-    defaultLandmark: "Gandhipuram Cross Cut Road",
-  },
-  {
-    name: "Chennai",
-    lat: 13.0827,
-    lng: 80.2707,
-    defaultLandmark: "Anna Salai Near LIC Signal",
-  },
-  {
-    name: "Bengaluru",
-    lat: 12.9716,
-    lng: 77.5946,
-    defaultLandmark: "MG Road Metro Junction",
-  },
-  {
-    name: "New Delhi",
-    lat: 28.6139,
-    lng: 77.209,
-    defaultLandmark: "Connaught Place Outer Circle",
-  },
-];
