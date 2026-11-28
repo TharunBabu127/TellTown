@@ -1,0 +1,9 @@
+{
+  "name": "TellTown — Public Safety Voice Assistant",
+  "short_name": "TellTown",
+  "description": "Voice-first multilingual Indian civic hazard reporting and emergency dispatch triage",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F6F2",
+  "theme_color": "#D9381E"
+}

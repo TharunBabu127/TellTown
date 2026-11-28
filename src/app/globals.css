@@ -1,0 +1,50 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-canvas: #f7f6f2;
+  --bg-surface: #ffffff;
+  --border-subtle: #e5e2da;
+  --ink-primary: #121417;
+  --ink-secondary: #525866;
+  --accent-hazard: #d9381e;
+  --accent-warning: #d97706;
+  --accent-safe: #0f766e;
+  --accent-dispatch: #1d4ed8;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  *:focus-visible {
+    outline: 2px solid #1d4ed8;
+    outline-offset: 2px;
+  }
+}
+
+/* Crisp civic utility transitions */
+.civic-transition {
+  transition-property: color, background-color, border-color, transform, opacity, box-shadow;
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Leaflet map container overrides for civic surface consistency */
+.leaflet-container {
+  font-family: var(--font-plus-jakarta), system-ui, sans-serif;
+  background: #eceae2;
+  z-index: 1;
+}
+
+.leaflet-control-attribution {
+  font-size: 10px !important;
+  background: rgba(255, 255, 255, 0.85) !important;
+}
